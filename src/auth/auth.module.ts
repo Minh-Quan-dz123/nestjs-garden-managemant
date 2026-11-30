@@ -5,12 +5,14 @@ import { AuthService } from "./auth.service";
 import { PrismaModule } from "../prisma/prisma.module";
 import { JwtModule, JwtSignOptions } from "@nestjs/jwt";
 import { ConfigModule, ConfigService} from "@nestjs/config";
+import { JwtStrategy } from "../guards/JwtAuthGuard/JwtAuth.guard";
 
 @Module({
     imports: [
         PrismaModule,
+
         JwtModule.registerAsync({
-            imports: [ConfigModule],
+            // imports: [ConfigModule], // bỏ qua vì ở app đã khai báo global rồi
             inject:[ConfigService],
             useFactory: (configService: ConfigService) => ({
                 secret: configService.getOrThrow<string>('JWT_SECRET'),
@@ -22,7 +24,7 @@ import { ConfigModule, ConfigService} from "@nestjs/config";
         })
     ],
     controllers: [AuthController],
-    providers: [AuthService],
+    providers: [AuthService, JwtStrategy],
     exports: [JwtModule]
 })
 export class AuthModule {}

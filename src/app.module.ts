@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module';
+import { GardenModule } from './gardens/garden.module';
 import { ConfigModule } from '@nestjs/config';
 import * as Joi from 'joi';
 
 // thêm configModule cho các module khác dùng
-
 
 @Module({
   imports: [
@@ -27,7 +27,7 @@ import * as Joi from 'joi';
       }
     }),
 
-    
+    GardenModule,
     AuthModule
   ],
   controllers: [],
