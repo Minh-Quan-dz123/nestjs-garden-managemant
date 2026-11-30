@@ -1,0 +1,104 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 1. user
+enum Role {
+  ADMIN
+  USER
+}
+
+model User {
+  id       Int    @id @default(autoincrement())
+  email    String @unique
+  name     String
+  password String
+  role     Role   @default(USER)
+
+  gardens Garden[]
+}
+
+// 2. vườn và buôn bán
+model Garden {
+  id      Int    @id @default(autoincrement())
+  name    String
+  ownerId Int
+
+  owner      User         @relation(fields: [ownerId], references: [id])
+  vegetables Vegetable[]
+  sales      Sale[]
+  sensorData SensorData[]
+  leds       Led[]
+}
+
+model Vegetable {
+  id             Int      @id @default(autoincrement())
+  name           String
+  importQuantity Int      @default(0)
+  soldQuantity   Int      @default(0)
+  unitPrice      Decimal? @db.Decimal(18, 2)
+  gardenId       Int
+
+  garden Garden @relation(fields: [gardenId], references: [id])
+  sales  Sale[]
+}
+
+model Sale {
+  id          Int      @id @default(autoincrement())
+  quantity    Int      @default(0)
+  totalAmount Decimal? @db.Decimal(18, 2)
+  soldAt      DateTime @default(now())
+  vegetableId Int
+  gardenId    Int
+
+  vegetables Vegetable @relation(fields: [vegetableId], references: [id])
+  garden     Garden    @relation(fields: [gardenId], references: [id])
+}
+
+// 3. Cảm biến
+model SensorData {
+  id          Int      @id @default(autoincrement())
+  temperature Float    @default(0)
+  humidity    Float    @default(0)
+  recorderAt  DateTime @default(now())
+  gardenId    Int
+
+  garden Garden @relation(fields: [gardenId], references: [id])
+}
+
+enum LedStatus {
+  ON
+  OFF
+  UNKNOW
+}
+
+enum LedColor {
+  RED
+  YELLOW
+  GREEN
+  UNKNOW
+}
+
+model Led {
+  id       Int       @id @default(autoincrement())
+  gardenId Int
+  status   LedStatus @default(UNKNOW)
+  color    LedColor  @default(UNKNOW)
+
+  garden Garden @relation(fields: [gardenId], references: [id])
+
+  @@unique([gardenId, color])
+}
