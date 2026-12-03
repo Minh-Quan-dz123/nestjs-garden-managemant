@@ -5,8 +5,8 @@
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
   moduleFormat = "cjs"
 }
 
@@ -28,6 +28,7 @@ model User {
   password String
   role     Role   @default(USER)
 
+
   gardens Garden[]
 }
 
@@ -45,20 +46,44 @@ model Garden {
 }
 
 model Vegetable {
-  id             Int      @id @default(autoincrement())
+  id             Int    @id @default(autoincrement())
   name           String
-  importQuantity Int      @default(0)
-  soldQuantity   Int      @default(0)
-  unitPrice      Decimal? @db.Decimal(18, 2)
+  importQuantity Int    @default(0)
+  soldQuantity   Int    @default(0)
   gardenId       Int
 
   garden Garden @relation(fields: [gardenId], references: [id])
   sales  Sale[]
+
+  // Giá hiện tại
+  currentPriceId Int?   @unique
+  currentPrice   Price? @relation("CurrentPrice", fields: [currentPriceId], references: [id], onDelete: SetNull)
+
+  // Lịch sử giá
+  prices Price[] @relation("PriceHistory")
+
+  @@unique([gardenId, name])
+}
+
+model Price {
+  id          Int      @id @default(autoincrement())
+  unitPrice   Decimal  @db.Decimal(18, 2)
+  createdAt   DateTime @default(now())
+  vegetableId Int
+
+  // Rau đang sử dụng bản ghi này làm giá hiện tại (chỉ là khai báo trong prisma)
+  currentFor Vegetable? @relation("CurrentPrice")
+
+  // Rau sở hữu bản ghi giá này
+  vegetable Vegetable @relation("PriceHistory", fields: [vegetableId], references: [id])
+
+  @@index([vegetableId, createdAt])
 }
 
 model Sale {
   id          Int      @id @default(autoincrement())
   quantity    Int      @default(0)
+  unitPrice   Decimal  @db.Decimal(18, 2)
   totalAmount Decimal? @db.Decimal(18, 2)
   soldAt      DateTime @default(now())
   vegetableId Int

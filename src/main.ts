@@ -2,10 +2,14 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { ConfigService } from '@nestjs/config';
+
+import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 
 async function bootstrap() 
 {
   const app = await NestFactory.create(AppModule);
+  const configService = app.get(ConfigService);
 
   // 1. Đăng ký kiểm tra request đầu vào cho toàn api
   app.useGlobalPipes(new ValidationPipe({whitelist: true, forbidNonWhitelisted: false, transform: true}))
@@ -25,9 +29,25 @@ async function bootstrap()
 
   SwaggerModule.setup('api', app, apiSwagger);
 
-  // 
+  // 3. MQTT 
+  app.connectMicroservice<MicroserviceOptions>({
+    transport: Transport.MQTT,
+    options: {
+      url: configService.getOrThrow<string>('MQTT_URL'),
+      username: configService.getOrThrow<string>('MQTT_USERNAME'),
+      password: configService.getOrThrow<string>('MQTT_PASSWORD'),
+      clientId: configService.getOrThrow<string>('MQTT_CLIENT_ID'),
+
+      clean: true,
+      reconnectPeriod: 2000,
+      connectTimeout: 10000,
+    }
+  })
+
+  await app.startAllMicroservices();
 
   await app.listen(process.env.PORT ?? 3000);
   console.log('Server đã chạy')
+  console.log(Intl.DateTimeFormat().resolvedOptions().timeZone);
 }
 bootstrap();
